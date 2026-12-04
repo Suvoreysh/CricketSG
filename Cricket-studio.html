@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cricket Player Auction</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap');
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    min-height: 100vh;
+    color: #fff;
+    overflow-x: hidden;
+  }
+
+  header {
+    text-align: center;
+    padding: 24px 16px 12px;
+    background: rgba(0,0,0,0.3);
+    border-bottom: 2px solid rgba(255,215,0,0.3);
+  }
+  header h1 {
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    font-weight: 800;
+    color: #ffd700;
+    letter-spacing: 2px;
+    text-shadow: 0 2px 8px rgba(255,215,0,0.4);
+  }
+  header p { font-size: 0.85rem; color: #aaa; margin-top: 4px; }
+
+  /* SCREENS */
+  .screen { display:none; }
+  .screen.active { display:block; }
+
+  /* START SCREEN */
+  #startScreen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 70vh;
+    gap: 24px;
+    padding: 32px 16px;
+  }
+  #startScreen h2 { font-size: 1.5rem; color: #ffd700; text-align: center; }
+  .player-preview {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 16px;
+    padding: 20px 28px;
+    max-width: 480px;
+    width: 100%;
+  }
+  .player-preview h3 { color: #ffd700; margin-bottom: 10px; font-size: 1rem; }
+  .player-preview .names {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .player-preview .names span {
+    background: rgba(255,215,0,0.12);
+    border: 1px solid rgba(255,215,0,0.3);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 0.82rem;
+    color: #ffe88a;
+  }
+  .captains-info {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(0,200,150,0.3);
+    border-radius: 16px;
+    padding: 20px 28px;
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+  }
+  .captains-info h3 { color: #00c896; margin-bottom: 10px; }
+  .captains-info p { font-size: 0.9rem; color: #ccc; }
+  .captains-info strong { color: #fff; }
+
+  .btn-start {
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #000;
+    border: none;
+    padding: 16px 48px;
+    border-radius: 50px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 20px rgba(255,215,0,0.4);
+    transition: all 0.2s;
+  }
+  .btn-start:hover { transform: scale(1.05); box-shadow: 0 6px 28px rgba(255,215,0,0.6); }
+
+  /* AUCTION SCREEN */
+  #auctionScreen { padding: 16px; max-width: 900px; margin: 0 auto; }
+
+  .auction-layout {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  /* TEAM PANELS */
+  .team-panel {
+    background: rgba(255,255,255,0.07);
+    border-radius: 16px;
+    padding: 16px;
+    border: 2px solid transparent;
+  }
+  .team-panel.team1 { border-color: rgba(0,150,255,0.4); }
+  .team-panel.team2 { border-color: rgba(255,80,80,0.4); }
+
+  .team-panel h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .team1 h3 { color: #4dc8ff; }
+  .team2 h3 { color: #ff6b6b; }
+
+  .budget-bar-wrap { margin: 8px 0; }
+  .budget-label { font-size: 0.75rem; color: #aaa; margin-bottom: 4px; }
+  .budget-bar {
+    height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .budget-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.5s ease;
+  }
+  .team1 .budget-fill { background: linear-gradient(90deg, #4dc8ff, #0080ff); }
+  .team2 .budget-fill { background: linear-gradient(90deg, #ff6b6b, #cc0000); }
+
+  .budget-amount {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .team1 .budget-amount { color: #4dc8ff; }
+  .team2 .budget-amount { color: #ff6b6b; }
+
+  .team-roster { margin-top: 8px; }
+  .team-roster h4 { font-size: 0.72rem; color: #888; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .roster-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 8px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 8px;
+    margin-bottom: 4px;
+    font-size: 0.78rem;
+  }
+  .roster-item .pname { font-weight: 600; }
+  .roster-item .pprice { color: #ffd700; font-size: 0.72rem; }
+  .roster-item.captain-tag {
+    background: rgba(255,215,0,0.1);
+    border: 1px solid rgba(255,215,0,0.25);
+  }
+  .captain-badge {
+    font-size: 0.6rem;
+    background: #ffd700;
+    color: #000;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-weight: 700;
+    margin-left: 4px;
+  }
+  .team-count { font-size: 0.72rem; color: #888; margin-top: 6px; }
+
+  /* CENTER PANEL */
+  .center-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .player-card {
+    background: linear-gradient(135deg, rgba(255,215,0,0.1), rgba(255,140,0,0.05));
+    border: 2px solid rgba(255,215,0,0.35);
+    border-radius: 20px;
+    padding: 24px 16px;
+    text-align: center;
+  }
+  .player-card .label { font-size: 0.72rem; color: #aaa; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .player-card .player-name {
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    font-weight: 800;
+    color: #ffd700;
+    text-shadow: 0 2px 12px rgba(255,215,0,0.5);
+    line-height: 1.1;
+  }
+  .player-card .unsold-badge {
+    display: inline-block;
+    background: rgba(255,100,100,0.2);
+    border: 1px solid rgba(255,100,100,0.4);
+    color: #ff9090;
+    font-size: 0.72rem;
+    border-radius: 20px;
+    padding: 2px 12px;
+    margin-top: 6px;
+  }
+
+  .bid-display {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+  }
+  .bid-display .bid-label { font-size: 0.72rem; color: #aaa; text-transform: uppercase; letter-spacing: 1px; }
+  .bid-display .current-bid {
+    font-size: clamp(1.6rem, 5vw, 2.2rem);
+    font-weight: 800;
+    color: #00e5a0;
+    margin: 4px 0;
+  }
+  .bid-display .current-bidder {
+    font-size: 0.8rem;
+    color: #ccc;
+    min-height: 20px;
+  }
+  .bid-display .current-bidder span { font-weight: 700; }
+  .bid-display .current-bidder.t1 span { color: #4dc8ff; }
+  .bid-display .current-bidder.t2 span { color: #ff6b6b; }
+
+  .bid-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .btn-bid {
+    padding: 14px 8px;
+    border-radius: 12px;
+    border: none;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Poppins', sans-serif;
+    line-height: 1.2;
+  }
+  .btn-bid.t1 {
+    background: linear-gradient(135deg, #0070cc, #004d99);
+    color: #fff;
+    border: 2px solid #4dc8ff;
+  }
+  .btn-bid.t2 {
+    background: linear-gradient(135deg, #cc2200, #991100);
+    color: #fff;
+    border: 2px solid #ff6b6b;
+  }
+  .btn-bid:hover:not(:disabled) { transform: scale(1.03); filter: brightness(1.15); }
+  .btn-bid:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+  .btn-bid .bid-cap { font-size: 0.7rem; opacity: 0.85; display: block; }
+
+  .action-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .btn-sold {
+    background: linear-gradient(135deg, #00c896, #007a5e);
+    color: #fff;
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Poppins', sans-serif;
+    transition: all 0.2s;
+  }
+  .btn-sold:hover:not(:disabled) { transform: scale(1.03); filter: brightness(1.1); }
+  .btn-sold:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-unsold {
+    background: rgba(255,255,255,0.08);
+    color: #ccc;
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Poppins', sans-serif;
+    transition: all 0.2s;
+  }
+  .btn-unsold:hover:not(:disabled) { background: rgba(255,100,100,0.15); color: #ff9090; }
+  .btn-unsold:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .progress-info {
+    text-align: center;
+    font-size: 0.78rem;
+    color: #888;
+  }
+  .progress-info span { color: #ffd700; font-weight: 700; }
+
+  /* STATUS BAR */
+  .status-bar {
+    background: rgba(0,0,0,0.25);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.78rem;
+    color: #aaa;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .status-bar.unsold-phase { color: #ffaa44; border: 1px solid rgba(255,170,68,0.3); }
+
+  /* DONE SCREEN */
+  #doneScreen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 32px 16px;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  #doneScreen h2 { font-size: 1.8rem; color: #ffd700; text-align: center; }
+
+  .final-teams {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+  }
+  .final-team {
+    background: rgba(255,255,255,0.07);
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .final-team.t1 { border: 2px solid rgba(0,150,255,0.4); }
+  .final-team.t2 { border: 2px solid rgba(255,80,80,0.4); }
+  .final-team h3 { font-size: 1rem; margin-bottom: 12px; }
+  .final-team.t1 h3 { color: #4dc8ff; }
+  .final-team.t2 h3 { color: #ff6b6b; }
+  .final-team .final-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 8px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 8px;
+    margin-bottom: 5px;
+    font-size: 0.82rem;
+  }
+  .final-item .fp { font-weight: 600; }
+  .final-item .fa { color: #ffd700; }
+  .final-team .total-spent {
+    margin-top: 10px;
+    text-align: right;
+    font-size: 0.82rem;
+    color: #aaa;
+  }
+  .final-team .total-spent strong { color: #fff; }
+
+  .unsold-list {
+    background: rgba(255,100,100,0.07);
+    border: 1px solid rgba(255,100,100,0.25);
+    border-radius: 14px;
+    padding: 16px;
+    width: 100%;
+  }
+  .unsold-list h3 { color: #ff9090; margin-bottom: 10px; }
+  .unsold-list ul { list-style: none; }
+  .unsold-list li {
+    padding: 5px 8px;
+    font-size: 0.85rem;
+    color: #ccc;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .btn-pdf {
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #000;
+    border: none;
+    padding: 16px 48px;
+    border-radius: 50px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 20px rgba(255,215,0,0.4);
+    font-family: 'Poppins', sans-serif;
+    transition: all 0.2s;
+  }
+  .btn-pdf:hover { transform: scale(1.04); box-shadow: 0 6px 28px rgba(255,215,0,0.6); }
+
+  /* TOAST */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(0,0,0,0.85);
+    border: 1px solid rgba(255,215,0,0.4);
+    color: #ffd700;
+    padding: 12px 28px;
+    border-radius: 50px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: transform 0.3s ease;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 650px) {
+    .auction-layout {
+      grid-template-columns: 1fr;
+    }
+    .final-teams { grid-template-columns: 1fr; }
+    .team-panel { order: 2; }
+    .center-panel { order: 1; }
+  }
+#lot {display:grid;gap:14px} #lot[hidden], #nomination[hidden]{display:none}
+#choice, .opening {font:inherit;padding:6px;border-radius:6px}
+#choice {display:block;width:100%;margin:10px 0}
+#poolPreview label {display:inline-flex;align-items:center;gap:5px;padding:5px}
+.opening {width:6em}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏏 CRICKET PLAYER AUCTION</h1>
+  <p>Captains: Aneek &amp; Nilasish da &nbsp;|&nbsp; Budget: ₹70,000 each &nbsp;|&nbsp; Bid increment: ₹1,000</p>
+</header>
+
+<div id="toast"></div>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="screen active">
+  <h2>Welcome to the Auction</h2>
+
+  <div class="player-preview">
+    <h3>🏏 Players in Pool (12)</h3>
+    <p>Edit any opening price before starting the auction.</p><div class="names" id="poolPreview"></div>
+  </div>
+
+  <div class="captains-info">
+    <h3>⭐ Captains</h3>
+    <p><strong>Team 1:</strong> Aneek &nbsp;&nbsp; <strong>Team 2:</strong> Nilasish da</p>
+    <p style="margin-top:6px">Each captain starts with <strong>₹70,000</strong></p>
+    <p style="margin-top:4px">Max 7 players per team (incl. captain)</p>
+  </div>
+
+  <button class="btn-start" onclick="startAuction()">🚀 START AUCTION</button>
+</div>
+
+<!-- AUCTION SCREEN -->
+<div id="auctionScreen" class="screen">
+  <div class="status-bar" id="statusBar">Auction in progress…</div>
+
+  <div class="auction-layout">
+
+    <!-- TEAM 1 -->
+    <div class="team-panel team1">
+      <h3>🔵 Aneek <span style="font-size:0.7rem;color:#888">Team 1</span></h3>
+      <div class="budget-amount" id="t1Budget">₹70,000</div>
+      <div class="budget-bar-wrap">
+        <div class="budget-label">Budget remaining</div>
+        <div class="budget-bar"><div class="budget-fill" id="t1Bar" style="width:100%"></div></div>
+      </div>
+      <div class="team-roster">
+        <h4>Squad</h4>
+        <div id="t1Roster"></div>
+        <div class="team-count" id="t1Count">0 / 7 players</div>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="center-panel">
+
+      <section class="player-card" id="nomination"><h3 id="turn"></h3>
+        <label for="choice">Player to auction</label>
+        <select id="choice"></select>
+        <button class="btn-start" onclick="nominate()">Open bidding</button>
+      </section>
+      <div id="lot">
+      <div class="player-card" id="playerCard">
+        <div class="label">Now Up for Auction</div>
+        <div class="player-name" id="currentPlayerName">—</div>
+        <div id="unsoldBadge" style="display:none"><span class="unsold-badge">Previously Unsold</span></div>
+      </div>
+
+      <div class="bid-display">
+        <div class="bid-label">Current Bid</div>
+        <div class="current-bid" id="currentBidDisplay">₹5,000</div>
+        <div class="current-bidder" id="currentBidderDisplay">No bids yet — start at ₹5,000</div>
+      </div>
+
+      <div class="bid-buttons">
+        <button class="btn-bid t1" id="btnBid1" onclick="placeBid(1)">
+          🔵 Aneek Bid<br>
+          <span class="bid-cap" id="bidCap1">₹5,000</span>
+        </button>
+        <button class="btn-bid t2" id="btnBid2" onclick="placeBid(2)">
+          🔴 Nilasish da Bid<br>
+          <span class="bid-cap" id="bidCap2">₹5,000</span>
+        </button>
+      </div>
+
+      <div class="action-buttons">
+        <button class="btn-sold" id="btnSold" onclick="sellPlayer()" disabled>✅ SOLD</button>
+        <button class="btn-unsold" id="btnUnsold" onclick="markUnsold()">❌ UNSOLD</button>
+      </div>
+
+      </div>
+      <div class="progress-info" id="progressInfo"></div>
+    </div>
+
+    <!-- TEAM 2 -->
+    <div class="team-panel team2">
+      <h3>🔴 Nilasish da <span style="font-size:0.7rem;color:#888">Team 2</span></h3>
+      <div class="budget-amount" id="t2Budget">₹70,000</div>
+      <div class="budget-bar-wrap">
+        <div class="budget-label">Budget remaining</div>
+        <div class="budget-bar"><div class="budget-fill" id="t2Bar" style="width:100%"></div></div>
+      </div>
+      <div class="team-roster">
+        <h4>Squad</h4>
+        <div id="t2Roster"></div>
+        <div class="team-count" id="t2Count">0 / 7 players</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- DONE SCREEN -->
+<div id="doneScreen" class="screen">
+  <h2>🏆 Auction Complete!</h2>
+
+  <div class="final-teams">
+    <div class="final-team t1">
+      <h3>🔵 Team Aneek</h3>
+      <div id="finalT1"></div>
+    </div>
+    <div class="final-team t2">
+      <h3>🔴 Team Nilasish da</h3>
+      <div id="finalT2"></div>
+    </div>
+  </div>
+
+  <div class="unsold-list" id="unsoldSection" style="display:none">
+    <h3>❌ Unsold Players</h3>
+    <ul id="unsoldListFinal"></ul>
+  </div>
+
+  <button class="btn-pdf" onclick="generatePDF()">📄 Download PDF Team Sheet</button>
+</div>
+
+<script>
+const BUDGET = 70000;
+const MIN_BID = 5000;
+const BID_STEP = 1000;
+const MAX_TEAM = 7;
+
+const ALL_PLAYERS = [
+  'Hrid', 'Sagnik', 'Aritra', 'Raju da', 'Suman da', 'Baban da',
+  'Rohan da', 'Suvendu da', 'Kandi da', 'Rohit da', 'Soham da', 'Raja'
+];
+
+let state = {
+  nominator: 0,
+  pool: [],
+  unsold: [],
+  currentPlayer: null,
+  currentBid: MIN_BID,
+  currentBidder: null, // 1 or 2
+  phase: 'main', // 'main' or 'unsold'
+  teams: [
+    { name:'Aneek', budget: BUDGET, roster: [{ name:'Aneek', price: 0, isCaptain: true }] },
+    { name:'Nilasish da', budget: BUDGET, roster: [{ name:'Nilasish da', price: 0, isCaptain: true }] }
+  ],
+  finalUnsold: []
+};
+
+function fmt(n) { return '₹' + n.toLocaleString('en-IN'); }
+
+// --- Preview on start screen ---
+document.getElementById('poolPreview').innerHTML = ALL_PLAYERS.map(p =>
+  `<label>${p} ₹<input class="opening" type="number" min="1" max="${BUDGET}" step="1" required value="${MIN_BID}" aria-label="Opening price for ${p}"></label>`).join('');
+
+const prices = new Map();
+function startAuction() {
+  for (const [i, input] of Array.from(document.querySelectorAll('.opening')).entries()) {
+    if (!input.reportValidity()) return;
+    prices.set(ALL_PLAYERS[i], input.valueAsNumber);
+  }
+  state.pool = [...ALL_PLAYERS];
+  showScreen('auctionScreen');
+  renderRosters();
+  nextPlayer();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function nextPlayer() {
+  state.currentPlayer = null;
+  state.currentBidder = null;
+  // If main pool done, switch to unsold round
+  if (state.pool.length === 0 && state.phase === 'main') {
+    if (state.unsold.length === 0) {
+      endAuction();
+      return;
+    }
+    state.phase = 'unsold';
+    state.pool = [...state.unsold];
+    state.unsold = [];
+    showToast('🔄 Unsold players re-entering auction!');
+    document.getElementById('statusBar').textContent = '🔄 Re-auction: Previously Unsold Players';
+    document.getElementById('statusBar').className = 'status-bar unsold-phase';
+  }
+
+  if (state.pool.length === 0) {
+    endAuction();
+    return;
+  }
+
+  // Check if both teams are full
+  const t1Full = state.teams[0].roster.length >= MAX_TEAM;
+  const t2Full = state.teams[1].roster.length >= MAX_TEAM;
+  if (t1Full && t2Full) {
+    endAuction();
+    return;
+  }
+
+  document.getElementById('lot').hidden = true;
+  document.getElementById('nomination').hidden = false;
+  document.getElementById('turn').textContent = state.teams[state.nominator].name + ', choose a player';
+  document.getElementById('choice').replaceChildren(...state.pool.map(name =>
+    new Option(name + ' · ' + fmt(prices.get(name)), name)));
+  updateProgress();
+}
+
+function nominate() {
+  const name = document.getElementById('choice').value;
+  const index = state.pool.indexOf(name);
+  if (state.currentPlayer || index < 0) return;
+  state.pool.splice(index, 1);
+  state.currentPlayer = name;
+  state.nominator = 1 - state.nominator;
+  document.getElementById('nomination').hidden = true;
+  document.getElementById('lot').hidden = false;
+  state.currentBid = prices.get(name);
+  state.currentBidder = null;
+
+  document.getElementById('currentPlayerName').textContent = state.currentPlayer;
+  document.getElementById('unsoldBadge').style.display = state.phase === 'unsold' ? 'block' : 'none';
+  document.getElementById('currentBidDisplay').textContent = fmt(state.currentBid);
+  document.getElementById('currentBidderDisplay').textContent = 'No bids yet — start at ' + fmt(state.currentBid);
+  document.getElementById('currentBidderDisplay').className = 'current-bidder';
+  document.getElementById('btnSold').disabled = true;
+
+  updateBidButtons();
+  updateProgress();
+}
+
+function updateBidButtons() {
+  const t1 = state.teams[0];
+  const t2 = state.teams[1];
+  const t1Full = t1.roster.length >= MAX_TEAM;
+  const t2Full = t2.roster.length >= MAX_TEAM;
+
+  const t1CanBid = !t1Full && t1.budget >= state.currentBid && state.currentBidder !== 1;
+  const t2CanBid = !t2Full && t2.budget >= state.currentBid && state.currentBidder !== 2;
+
+  const b1 = document.getElementById('btnBid1');
+  const b2 = document.getElementById('btnBid2');
+
+  b1.disabled = !t1CanBid;
+  b2.disabled = !t2CanBid;
+
+  document.getElementById('bidCap1').textContent = fmt(state.currentBid);
+  document.getElementById('bidCap2').textContent = fmt(state.currentBid);
+}
+
+function placeBid(teamIdx) {
+  if (!state.currentPlayer || state.currentBidder === teamIdx) return;
+  const team = state.teams[teamIdx - 1];
+  if (team.roster.length >= MAX_TEAM) { showToast('Team is full!'); return; }
+  if (team.budget < state.currentBid) { showToast('Insufficient budget!'); return; }
+
+  state.currentBidder = teamIdx;
+  const nextBid = state.currentBid + BID_STEP;
+
+  const el = document.getElementById('currentBidDisplay');
+  el.textContent = fmt(state.currentBid);
+
+  const bdEl = document.getElementById('currentBidderDisplay');
+  bdEl.innerHTML = 'Highest bidder: <span>' + team.name + '</span> at ' + fmt(state.currentBid);
+  bdEl.className = 'current-bidder t' + teamIdx;
+
+  state.currentBid = nextBid;
+
+  document.getElementById('btnSold').disabled = false;
+  updateBidButtons();
+  updateBidLabels();
+}
+
+function updateBidLabels() {
+  document.getElementById('bidCap1').textContent = fmt(state.currentBid);
+  document.getElementById('bidCap2').textContent = fmt(state.currentBid);
+}
+
+function sellPlayer() {
+  if (!state.currentBidder) return;
+  const soldPrice = state.currentBid - BID_STEP; // last placed bid
+  const team = state.teams[state.currentBidder - 1];
+  team.budget -= soldPrice;
+  team.roster.push({ name: state.currentPlayer, price: soldPrice });
+  showToast('🎉 ' + state.currentPlayer + ' → ' + team.name + ' for ' + fmt(soldPrice));
+  renderRosters();
+  nextPlayer();
+}
+
+function markUnsold() {
+  if (!state.currentPlayer) return;
+  state.unsold.push(state.currentPlayer);
+  showToast('❌ ' + state.currentPlayer + ' is UNSOLD');
+  nextPlayer();
+}
+
+function renderRosters() {
+  [0,1].forEach(i => {
+    const t = state.teams[i];
+    const prefix = 't' + (i+1);
+    const budgetEl = document.getElementById(prefix + 'Budget');
+    const barEl = document.getElementById(prefix + 'Bar');
+    const rosterEl = document.getElementById(prefix + 'Roster');
+    const countEl = document.getElementById(prefix + 'Count');
+
+    budgetEl.textContent = fmt(t.budget);
+    const pct = (t.budget / BUDGET) * 100;
+    barEl.style.width = pct + '%';
+
+    rosterEl.innerHTML = t.roster.map(p => {
+      if (p.isCaptain) {
+        return `<div class="roster-item captain-tag">
+          <span class="pname">${p.name} <span class="captain-badge">C</span></span>
+          <span class="pprice">—</span>
+        </div>`;
+      }
+      return `<div class="roster-item">
+        <span class="pname">${p.name}</span>
+        <span class="pprice">${fmt(p.price)}</span>
+      </div>`;
+    }).join('');
+
+    countEl.textContent = t.roster.length + ' / 7 players';
+  });
+}
+
+function updateProgress() {
+  const total = ALL_PLAYERS.length;
+  const done = total - state.pool.length - state.unsold.length;
+  const remaining = state.pool.length;
+  document.getElementById('progressInfo').innerHTML =
+    `<span>${remaining}</span> player${remaining !== 1 ? 's' : ''} remaining in pool &nbsp;·&nbsp; Phase: ${state.phase === 'unsold' ? 'Re-auction' : 'Main'}`;
+}
+
+function endAuction() {
+  // Collect truly unsold (from last unsold round)
+  state.finalUnsold = [...state.pool, ...state.unsold];
+  buildDoneScreen();
+  showScreen('doneScreen');
+}
+
+function buildDoneScreen() {
+  [0,1].forEach(i => {
+    const t = state.teams[i];
+    const el = document.getElementById('finalT' + (i+1));
+    let spent = 0;
+    el.innerHTML = t.roster.map(p => {
+      if (!p.isCaptain) spent += p.price;
+      return `<div class="final-item">
+        <span class="fp">${p.isCaptain ? '⭐ ' : ''}${p.name}</span>
+        <span class="fa">${p.isCaptain ? 'Captain' : fmt(p.price)}</span>
+      </div>`;
+    }).join('') +
+    `<div class="total-spent">Spent: <strong>${fmt(spent)}</strong> &nbsp;|&nbsp; Remaining: <strong>${fmt(t.budget)}</strong></div>`;
+  });
+
+  const fu = state.finalUnsold;
+  if (fu.length > 0) {
+    document.getElementById('unsoldSection').style.display = 'block';
+    document.getElementById('unsoldListFinal').innerHTML = fu.map(p =>
+      `<li>• ${p}</li>`).join('');
+  }
+}
+
+function generatePDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+
+  const W = 210;
+  let y = 18;
+
+  // Header
+  doc.setFillColor(15, 32, 39);
+  doc.rect(0, 0, W, 28, 'F');
+  doc.setTextColor(255, 215, 0);
+  doc.setFontSize(18);
+  doc.setFont('helvetica', 'bold');
+  doc.text('CRICKET PLAYER AUCTION — TEAM SHEET', W/2, 12, { align: 'center' });
+  doc.setFontSize(9);
+  doc.setTextColor(180,180,180);
+  doc.text('Generated on ' + new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'long', year:'numeric' }), W/2, 21, { align: 'center' });
+  y = 36;
+
+  const teams = state.teams;
+
+  teams.forEach((t, i) => {
+    const color = i === 0 ? [0,112,204] : [180,0,0];
+    const lightColor = i === 0 ? [230,243,255] : [255,230,230];
+
+    // Team header
+    doc.setFillColor(...color);
+    doc.roundedRect(12, y, W-24, 10, 2, 2, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(12);
+    doc.setFont('helvetica','bold');
+    doc.text((i === 0 ? 'TEAM 1 — ' : 'TEAM 2 — ') + t.name.toUpperCase(), 18, y+7);
+    y += 14;
+
+    // Column headers
+    doc.setFillColor(240,240,240);
+    doc.rect(12, y, W-24, 7, 'F');
+    doc.setTextColor(80,80,80);
+    doc.setFontSize(8);
+    doc.setFont('helvetica','bold');
+    doc.text('PLAYER', 18, y+5);
+    doc.text('ROLE', 100, y+5);
+    doc.text('PRICE', W-28, y+5, { align:'right' });
+    y += 9;
+
+    // Roster rows
+    t.roster.forEach((p, pi) => {
+      const bg = pi % 2 === 0 ? [255,255,255] : lightColor;
+      doc.setFillColor(...bg);
+      doc.rect(12, y, W-24, 8, 'F');
+
+      doc.setTextColor(30,30,30);
+      doc.setFontSize(9);
+      doc.setFont('helvetica', p.isCaptain ? 'bold' : 'normal');
+      doc.text((pi+1) + '. ' + p.name, 18, y+5.5);
+
+      doc.setTextColor(80,80,80);
+      doc.setFontSize(8);
+      doc.text(p.isCaptain ? 'Captain' : 'Player', 100, y+5.5);
+
+      doc.setTextColor(...color);
+      doc.setFontSize(9);
+      doc.setFont('helvetica','bold');
+      doc.text(p.isCaptain ? '—' : fmt(p.price), W-16, y+5.5, { align:'right' });
+      y += 8;
+    });
+
+    // Summary row
+    const spent = t.roster.reduce((s, p) => s + (p.isCaptain ? 0 : p.price), 0);
+    doc.setFillColor(...color);
+    doc.rect(12, y, W-24, 8, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(8);
+    doc.setFont('helvetica','bold');
+    doc.text('Total Spent: ' + fmt(spent) + '   |   Budget Remaining: ' + fmt(t.budget), 18, y+5.5);
+    y += 14;
+  });
+
+  // Unsold
+  if (state.finalUnsold.length > 0) {
+    doc.setFillColor(200,50,50);
+    doc.roundedRect(12, y, W-24, 9, 2, 2, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(11);
+    doc.setFont('helvetica','bold');
+    doc.text('UNSOLD PLAYERS', 18, y+6.5);
+    y += 13;
+
+    doc.setFontSize(9);
+    doc.setFont('helvetica','normal');
+    state.finalUnsold.forEach((p, pi) => {
+      const bg = pi % 2 === 0 ? [255,240,240] : [255,255,255];
+      doc.setFillColor(...bg);
+      doc.rect(12, y, W-24, 7, 'F');
+      doc.setTextColor(120,0,0);
+      doc.text('• ' + p, 18, y+5);
+      y += 7;
+    });
+    y += 6;
+  }
+
+  // Footer
+  doc.setDrawColor(200,200,200);
+  doc.line(12, y, W-12, y);
+  y += 6;
+  doc.setFontSize(8);
+  doc.setFont('helvetica','italic');
+  doc.setTextColor(150,150,150);
+  doc.text('Cricket Player Auction System', W/2, y, { align:'center' });
+
+  doc.save('Cricket_Auction_Teams.pdf');
+  showToast('📄 PDF downloaded!');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
